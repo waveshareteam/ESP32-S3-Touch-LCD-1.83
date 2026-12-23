@@ -12,7 +12,7 @@ ESP32-S3-Touch-LCD-1.83 开发板和一张 microSD 卡。
 
 ## 怎么运行
 
-将[示例视频](../../../docs/videos/)复制到 microSD 卡根目录的 `avi` 文件夹，再插入卡。 在 ESP-IDF v6.1.1 环境中进入本目录并执行以下命令。
+将[示例视频](../../../docs/videos/)复制到 microSD 卡根目录的 `avi` 文件夹，再插入卡。在 ESP-IDF v6.1.1 环境中进入本目录并执行以下命令。
 
 ```bash
 idf.py set-target esp32s3 build flash monitor
