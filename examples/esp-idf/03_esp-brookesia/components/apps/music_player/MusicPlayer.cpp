@@ -17,7 +17,7 @@
 
 using namespace std;
 
-LV_IMG_DECLARE(img_app_music_player);
+LV_IMAGE_DECLARE(img_app_music_player);
 
 static const char *TAG = "MusicPlayer";
 
@@ -33,7 +33,7 @@ MusicPlayer::~MusicPlayer()
 
 bool MusicPlayer::run(void)
 {
-    lv_demo_music(lv_scr_act(), _file_iterator);
+    lv_demo_music(lv_screen_active(), _file_iterator);
 
     return true;
 }

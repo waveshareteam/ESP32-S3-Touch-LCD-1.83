@@ -130,17 +130,17 @@ void lv_demo_music(lv_obj_t *parent, file_iterator_instance_t *file_iterator)
 void lv_demo_music_close(void)
 {
     /*Delete all aniamtions*/
-    lv_anim_del(NULL, NULL);
+    lv_anim_delete(NULL, NULL);
 
 #if APP_DEMO_MUSIC_AUTO_PLAY
-    lv_timer_del(auto_step_timer);
+    lv_timer_delete(auto_step_timer);
 #endif
     _lv_demo_music_list_close();
     _lv_demo_music_main_close();
 
-    lv_obj_clean(lv_scr_act());
+    lv_obj_clean(lv_screen_active());
 
-    lv_obj_set_style_bg_color(lv_scr_act(), original_screen_bg_color, 0);
+    lv_obj_set_style_bg_color(lv_screen_active(), original_screen_bg_color, 0);
 }
 
 const char * _lv_demo_music_get_title(uint32_t track_id)
