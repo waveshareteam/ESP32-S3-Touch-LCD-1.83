@@ -119,7 +119,7 @@ jobs:
           ROUTED: ${{ needs.scope.outputs.routed }}
           SELECTED_PATHS: ${{ needs.scope.outputs.idf_paths }}
         run: |
-          args=(--surface esp-idf --selector "${{ needs.scope.outputs.selector }}" --idf-versions v5.5.5,v6.0.2 --github-output "$GITHUB_OUTPUT")
+          args=(--surface esp-idf --selector "${{ needs.scope.outputs.selector }}" --idf-versions v6.1.1 --github-output "$GITHUB_OUTPUT")
           if [[ "$ROUTED" == "true" ]]; then args+=(--selected-paths "$SELECTED_PATHS"); fi
           python3 scripts/discover_examples.py "${args[@]}"
 

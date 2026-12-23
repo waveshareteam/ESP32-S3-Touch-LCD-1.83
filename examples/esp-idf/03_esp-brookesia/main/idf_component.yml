@@ -1,6 +1,6 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  idf: ">=5.5.0"
+  idf: "6.1.1"
   espressif/esp_lvgl_port:
     version: "^2"
   espressif/esp-brookesia: "*"

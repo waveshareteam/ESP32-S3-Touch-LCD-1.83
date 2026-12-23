@@ -10,7 +10,7 @@
 
 组件清单声明以下依赖项：
 
-- ESP-IDF `>=5.5.0`
+- ESP-IDF `v6.1.1`
 - `waveshare/qmi8658` `^2.0.0`
 - `waveshare/esp32_s3_touch_lcd_1_83` `^2.0.0`
 - `lvgl/lvgl` `^9.2.0`

@@ -99,7 +99,7 @@ def main() -> None:
     parser.add_argument("--repo", default=".")
     parser.add_argument("--surface", choices=("esp-idf", "arduino"), required=True)
     parser.add_argument("--selector", default="all")
-    parser.add_argument("--idf-versions", default="v5.5.5,v6.0.2")
+    parser.add_argument("--idf-versions", default="v6.1.1")
     parser.add_argument("--arduino-core", default="3.3.11")
     parser.add_argument("--fqbn", default=ARDUINO_FQBN)
     parser.add_argument("--routing-report", help="JSON report emitted by audit_ci_routing.py")

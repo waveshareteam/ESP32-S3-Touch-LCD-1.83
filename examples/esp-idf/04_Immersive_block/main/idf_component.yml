@@ -1,6 +1,6 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  idf: ">=5.5.0"
+  idf: "6.1.1"
   waveshare/qmi8658:
     version: "^2.0.0"
   waveshare/esp32_s3_touch_lcd_1_83:
