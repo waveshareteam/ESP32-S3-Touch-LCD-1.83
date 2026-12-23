@@ -100,7 +100,7 @@ def verify(repo: Path, manifest: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("repo", nargs="?", default=".")
-    parser.add_argument("--manifest", default="config/immutable-artifacts.sha256")
+    parser.add_argument("--manifest", default=".github/checks/firmware.sha256")
     args = parser.parse_args()
     repo = Path(args.repo)
     manifest = Path(args.manifest)

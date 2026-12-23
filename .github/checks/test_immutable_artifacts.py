@@ -8,8 +8,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-CHECKER = ROOT / "scripts" / "check_immutable_artifacts.py"
+CHECKER = Path(__file__).with_name("check_immutable_artifacts.py")
 
 
 class ImmutableArtifactTests(unittest.TestCase):
