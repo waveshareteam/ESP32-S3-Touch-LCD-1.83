@@ -4,7 +4,7 @@
 
 ## ESP32-S3-Touch-LCD-1.83 首页主图
 
-- 本地路径：`assets/images/ESP32-S3-Touch-LCD-1.83.jpg`
+- 本地路径：`docs/images/ESP32-S3-Touch-LCD-1.83.jpg`
 - 用途：作为 [README](../../README.md) 和 [README_ZH](../../README_ZH.md) 首页的单产品主图
 - 官方产品页：https://www.waveshare.com/product/esp32-s3-touch-lcd-1.83.htm
 - 官方图片来源：https://www.waveshare.com/media/catalog/product/cache/1/image/560x560/9df78eab33525d08d6e5fb8d27136e95/e/s/esp32-s3-touch-lcd-1.83-1.jpg
