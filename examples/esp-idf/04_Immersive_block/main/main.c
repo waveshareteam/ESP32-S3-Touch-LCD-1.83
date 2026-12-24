@@ -8,15 +8,16 @@
 #include "esp_log.h"
 #include "esp_err.h"
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
-#include "driver/gpio.h"
+#include "board_display.h"
+#include "esp_board_manager.h"
+#include "esp_board_periph.h"
+#include "periph_gpio.h"
+#include "gen_board_device_custom.h"
 
 #if defined(M_PI)
 #undef M_PI
 #endif
 #include "qmi8658.h"
-i2c_master_bus_handle_t bus_handle;
 static const char *TAG = "gyro_shapes";
 
 typedef enum {
@@ -339,7 +340,7 @@ static void shapes_update_task(void *arg) {
                 int move_x = (int)(data.accelY * ACCEL_SCALE_FACTOR);
                 int move_y = (int)(data.accelX * ACCEL_SCALE_FACTOR);
                 
-                bsp_display_lock(pdMS_TO_TICKS(100));
+                lvgl_port_lock(pdMS_TO_TICKS(100));
                 
                 for (int i = 0; i < shape_count; i++) {
                     int new_x = shapes[i].x_pos + move_x;
@@ -370,7 +371,7 @@ static void shapes_update_task(void *arg) {
                                   shapes[i].y_pos - shapes[i].radius);
                 }
                 
-                bsp_display_unlock();
+                lvgl_port_unlock();
             }
         }
         vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
@@ -381,20 +382,15 @@ static void IRAM_ATTR button_isr_handler(void* arg) {
     recalibration_requested = true;
 }
 
-void init_calibration_button() {
-    const int CALIB_BUTTON_GPIO = GPIO_NUM_0;
-    
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << CALIB_BUTTON_GPIO),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_NEGEDGE
-    };
-    gpio_config(&io_conf);
-    
-    gpio_install_isr_service(0);
-    gpio_isr_handler_add(CALIB_BUTTON_GPIO, button_isr_handler, NULL);
+static void init_calibration_button(void)
+{
+    periph_gpio_handle_t *boot = NULL;
+    ESP_ERROR_CHECK(esp_board_periph_ref_handle("gpio_boot", (void **)&boot));
+    esp_err_t err = gpio_install_isr_service(0);
+    if (err != ESP_ERR_INVALID_STATE) {
+        ESP_ERROR_CHECK(err);
+    }
+    ESP_ERROR_CHECK(gpio_isr_handler_add(boot->gpio_num, button_isr_handler, NULL));
 }
 
 void app_main(void) {
@@ -405,22 +401,23 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
-    lv_display_t *disp = bsp_display_start();
-    if (disp) {
-        bsp_display_backlight_on();
-        display_width = lv_disp_get_hor_res(disp);
-        display_height = lv_disp_get_ver_res(disp);
-    }
+    lv_display_t *disp = NULL;
+    ESP_ERROR_CHECK(board_display_start(NULL, &disp, NULL));
+    display_width = lv_display_get_horizontal_resolution(disp);
+    display_height = lv_display_get_vertical_resolution(disp);
 
-    bsp_display_lock(pdMS_TO_TICKS(200));
+    lvgl_port_lock(pdMS_TO_TICKS(200));
     lv_obj_t *calib_label = lv_label_create(lv_screen_active());
     lv_label_set_text(calib_label, "Press BOOT to recalibrate");
     lv_obj_align(calib_label, LV_ALIGN_BOTTOM_MID, 0, -10);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
-    bus_handle = bsp_i2c_get_handle();
+    dev_custom_imu_qmi8658_config_t *imu = NULL;
+    ESP_ERROR_CHECK(esp_board_manager_get_device_config("imu_qmi8658", (void **)&imu));
+    i2c_master_bus_handle_t bus_handle = NULL;
+    ESP_ERROR_CHECK(esp_board_manager_get_periph_handle(imu->peripheral_name, (void **)&bus_handle));
     qmi8658_dev_t *dev = malloc(sizeof(qmi8658_dev_t));
-    ESP_ERROR_CHECK(qmi8658_init(dev, bus_handle, QMI8658_ADDRESS_HIGH));
+    ESP_ERROR_CHECK(qmi8658_init(dev, bus_handle, imu->address));
 
     qmi8658_set_accel_range(dev, QMI8658_ACCEL_RANGE_8G);
     qmi8658_set_accel_odr(dev, QMI8658_ACCEL_ODR_500HZ);
