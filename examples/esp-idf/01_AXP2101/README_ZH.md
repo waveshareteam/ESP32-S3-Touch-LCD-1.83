@@ -15,6 +15,8 @@ ESP32-S3-Touch-LCD-1.83 开发板，如需查看电池读数可接入电池。
 在 ESP-IDF v6.1.1 环境中进入本目录并执行以下命令。
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.3
+idf.py bmgr -b esp32_s3_touch_lcd_1_83
 idf.py set-target esp32s3 build flash monitor
 ```
 
@@ -24,4 +26,4 @@ idf.py set-target esp32s3 build flash monitor
 
 ## 常见问题
 
-状态任务每秒轮询一次。可在 menuconfig 的 `AXP2101 PMU Configuration` 中核对总线配置，默认 SCL 为 GPIO 14，SDA 为 GPIO 15。
+状态任务每秒轮询一次。此示例只启用板卡定义中的 PMU 总线，保留内部上拉和 7 周期毛刺滤波。

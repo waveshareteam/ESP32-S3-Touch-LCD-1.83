@@ -33,7 +33,7 @@ ESP32-S3-Touch-LCD-1.83 集成电容触摸屏、运动传感器、音频及电�
 | 运动传感器 | QMI8658 六轴惯性传感器 |
 | 音频 | ES8311 编解码器和 ES7210 模数转换器 |
 | 存储与连接 | microSD、USB、I²C 和 UART |
-| 板级支持 | `waveshare/esp32_s3_touch_lcd_1_83` |
+| 板级支持 | [`waveshare/waveshare_boards` 0.4.1](https://github.com/waveshareteam/waveshare_boards/tree/v0.4.1/boards/esp32_s3_touch_lcd_1_83) |
 
 ## 📦 快速开始
 
@@ -47,6 +47,8 @@ ESP32-S3-Touch-LCD-1.83 集成电容触摸屏、运动传感器、音频及电�
 ## 🧪 示例
 
 ### ESP-IDF
+
+6 个 ESP-IDF 工程均使用 ESP Board Manager。请按各示例的说明，在工程目录下运行 `idf.py bmgr -b esp32_s3_touch_lcd_1_83` 选板后再构建。
 
 | 示例 | 主要功能 |
 | --- | --- |

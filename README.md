@@ -33,7 +33,7 @@ The ESP32-S3-Touch-LCD-1.83 combines a capacitive touchscreen with motion sensin
 | Motion | QMI8658 six-axis IMU |
 | Audio | ES8311 codec and ES7210 ADC |
 | Storage and connectivity | microSD, USB, I²C and UART |
-| Board support | `waveshare/esp32_s3_touch_lcd_1_83` |
+| Board support | [`waveshare/waveshare_boards` 0.4.1](https://github.com/waveshareteam/waveshare_boards/tree/v0.4.1/boards/esp32_s3_touch_lcd_1_83) |
 
 ## 📦 Quick Start
 
@@ -47,6 +47,8 @@ To restore the factory demo and Xiaozhi AI, download the file with `FactoryOnly`
 ## 🧪 Examples
 
 ### ESP-IDF
+
+All six ESP-IDF projects use ESP Board Manager. Run `idf.py bmgr -b esp32_s3_touch_lcd_1_83` from the example directory before building, as shown in each guide.
 
 | Example | Main feature |
 | --- | --- |
