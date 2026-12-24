@@ -13,11 +13,10 @@
 #include "esp_lvgl_port.h"
 #include "driver/uart.h"
 #include "driver/gpio.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
-#include "bsp/touch.h"
+#include "board_display.h"
+#include "esp_board_manager.h"
 #include "esp_brookesia.hpp"
-#include "bsp_board_extra.h"
+#include "board_audio.h"
 
 #include "private/esp_brookesia_utils.h"
 #include "apps.h"
@@ -43,16 +42,15 @@ extern "C" void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
-    ESP_ERROR_CHECK(bsp_spiffs_mount());
+    ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("fs_spiffs"));
     ESP_LOGI(TAG, "SPIFFS mount successfully");
 
-    ESP_ERROR_CHECK(bsp_extra_codec_init());
+    ESP_ERROR_CHECK(board_audio_init());
 
-    lv_display_t *disp = bsp_display_start();
-
-    ESP_BROOKESIA_CHECK_NULL_EXIT(disp, "Display initialization failed");
-    bsp_display_backlight_on();
-    bsp_display_lock(0);
+    lv_display_t *disp = nullptr;
+    lv_indev_t *touch = nullptr;
+    ESP_ERROR_CHECK(board_display_start(nullptr, &disp, &touch));
+    lvgl_port_lock(0);
     lv_display_add_event_cb(disp, round_invalidated_area, LV_EVENT_INVALIDATE_AREA, nullptr);
 
     ESP_Brookesia_Phone *phone = new ESP_Brookesia_Phone(disp);
@@ -70,9 +68,9 @@ extern "C" void app_main(void)
         delete stylesheet;
     }
 
-    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->setTouchDevice(bsp_display_get_input_dev()), "Set touch device failed");
-    phone->registerLvLockCallback((ESP_Brookesia_GUI_LockCallback_t)(bsp_display_lock), 0);
-    phone->registerLvUnlockCallback((ESP_Brookesia_GUI_UnlockCallback_t)(bsp_display_unlock));
+    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->setTouchDevice(touch), "Set touch device failed");
+    phone->registerLvLockCallback((ESP_Brookesia_GUI_LockCallback_t)(lvgl_port_lock), 0);
+    phone->registerLvUnlockCallback((ESP_Brookesia_GUI_UnlockCallback_t)(lvgl_port_unlock));
     ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->begin(), "Begin failed");
 
     Calculator *calculator = new Calculator();
@@ -99,5 +97,5 @@ extern "C" void app_main(void)
     ESP_BROOKESIA_CHECK_NULL_EXIT(app_squareline, "Create app squareline failed");
     ESP_BROOKESIA_CHECK_FALSE_EXIT((phone->installApp(app_squareline) >= 0), "Install app squareline failed");
 
-    bsp_display_unlock();
+    lvgl_port_unlock();
 }

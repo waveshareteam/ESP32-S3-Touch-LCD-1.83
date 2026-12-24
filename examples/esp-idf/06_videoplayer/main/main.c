@@ -7,9 +7,10 @@
 #include "esp_memory_utils.h"
 
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
-#include "bsp_board_extra.h"
+#include "board_display.h"
+#include "esp_board_manager.h"
+#include "dev_fs_fat.h"
+#include "board_audio.h"
 #include "lv_demos.h"
 #include "esp_jpeg_dec.h"
 #include "avi_player.h"
@@ -210,7 +211,7 @@ static void video_cb(frame_data_t *data, void *arg)
         return;
     }
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     if (canvas == NULL) {
         init_canvas();
     }
@@ -219,14 +220,14 @@ static void video_cb(frame_data_t *data, void *arg)
     current_buf_idx = next_buf_idx;
     lv_obj_invalidate(canvas);
 
-    bsp_display_unlock();
+    lvgl_port_unlock();
 }
 
 static void audio_cb(frame_data_t *data, void *arg)
 {
     if (data && data->type == FRAME_TYPE_AUDIO && data->data && data->data_bytes > 0) {
         size_t bytes_written = 0;
-        esp_err_t err = bsp_extra_i2s_write(data->data, data->data_bytes, &bytes_written, portMAX_DELAY);
+        esp_err_t err = board_audio_write(data->data, data->data_bytes, &bytes_written, portMAX_DELAY);
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "Audio write failed: %s", esp_err_to_name(err));
         } else if (bytes_written != data->data_bytes) {
@@ -237,18 +238,9 @@ static void audio_cb(frame_data_t *data, void *arg)
 
 static void audio_set_clock_callback(uint32_t rate, uint32_t bits_cfg, uint32_t ch, void *arg)
 {
-    if (rate == 0) {
-        rate = CODEC_DEFAULT_SAMPLE_RATE;
-        ESP_LOGW(TAG, "Using default sample rate: %u", rate);
-    }
-    if (bits_cfg == 0) {
-        bits_cfg = CODEC_DEFAULT_BIT_WIDTH;
-        ESP_LOGW(TAG, "Using default bit width: %u", bits_cfg);
-    }
-
     ESP_LOGI(TAG, "Setting I2S clock: sample rate=%u, bit width=%u, channels=%u", rate, bits_cfg, ch);
     i2s_slot_mode_t slot_mode = (ch == 2) ? I2S_SLOT_MODE_STEREO : I2S_SLOT_MODE_MONO;
-    esp_err_t err = bsp_extra_codec_set_fs(rate, bits_cfg, slot_mode);
+    esp_err_t err = board_audio_set_format(rate, bits_cfg, slot_mode);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Failed to set codec parameters: %s", esp_err_to_name(err));
     }
@@ -278,9 +270,9 @@ static void avi_play_task(void *arg)
 #endif
     };
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     init_canvas();
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     ESP_ERROR_CHECK(avi_player_init(cfg, &handle));
 
@@ -326,7 +318,7 @@ static void avi_play_task(void *arg)
     avi_player_deinit(handle);
     deinit_jpeg_decoder();
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     for (int i = 0; i < 2; i++) {
         if (canvas_buf[i]) {
             jpeg_free_align(canvas_buf[i]);
@@ -337,7 +329,7 @@ static void avi_play_task(void *arg)
         lv_obj_del(canvas);
         canvas = NULL;
     }
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     if (avi_file_list) {
         for (int i = 0; i < avi_file_count; i++) {
@@ -353,32 +345,28 @@ static void avi_play_task(void *arg)
 
 void app_main(void)
 {
-    ESP_ERROR_CHECK(bsp_extra_codec_init());
-    bsp_extra_codec_volume_set(80, NULL);
-    bsp_display_cfg_t cfg = {
-        .lvgl_port_cfg = LVGL_PORT_INIT_CONFIG(),
-    };
+    ESP_ERROR_CHECK(board_audio_init());
+    ESP_ERROR_CHECK(board_audio_set_volume(80));
+    const lvgl_port_cfg_t cfg = LVGL_PORT_INIT_CONFIG();
+    ESP_ERROR_CHECK(board_display_start(&cfg, NULL, NULL));
 
-    bsp_display_start_with_config(&cfg);
-    bsp_display_backlight_on();
-
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     lv_obj_t *status_label = lv_label_create(lv_scr_act());
     lv_label_set_long_mode(status_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(status_label, DISP_WIDTH - 20);
     lv_obj_set_style_text_align(status_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(status_label, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_font(status_label, &lv_font_montserrat_20, 0);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     int retry_count = 0;
     esp_err_t mount_err = ESP_FAIL;
     while (1) {
-        bsp_display_lock(0);
+        lvgl_port_lock(0);
         lv_label_set_text_fmt(status_label, "Mounting SD card...\nAttempt: %d", retry_count + 1);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
-        mount_err = bsp_sdcard_mount();
+        mount_err = esp_board_manager_init_device_by_name("fs_sdcard");
         if (mount_err == ESP_OK) {
             break;
         }
@@ -389,31 +377,35 @@ void app_main(void)
     }
     
     if (mount_err != ESP_OK) {
-        bsp_display_lock(0);
+        lvgl_port_lock(0);
         lv_label_set_text(status_label, "SD card error\nCheck and restart");
         lv_obj_set_style_text_color(status_label, lv_color_hex(0xFF0000), 0);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
         while (1) {
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
 
-    esp_err_t list_err = get_avi_file_list("/sdcard/avi");
+    dev_fs_fat_config_t *sd = NULL;
+    ESP_ERROR_CHECK(esp_board_manager_get_device_config("fs_sdcard", (void **)&sd));
+    char avi_dir[128];
+    snprintf(avi_dir, sizeof(avi_dir), "%s/avi", sd->mount_point);
+    esp_err_t list_err = get_avi_file_list(avi_dir);
     if (list_err != ESP_OK || avi_file_count == 0) {
-        bsp_display_lock(0);
-        lv_label_set_text(status_label, "No AVI files found\nin /sdcard/avi");
+        lvgl_port_lock(0);
+        lv_label_set_text_fmt(status_label, "No AVI files found\nin %s", avi_dir);
         lv_obj_set_style_text_color(status_label, lv_color_hex(0xFF0000), 0);
-        bsp_display_unlock();
+        lvgl_port_unlock();
         
         while (1) {
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
 
-    bsp_display_lock(0);
+    lvgl_port_lock(0);
     lv_obj_del(status_label);
-    bsp_display_unlock();
+    lvgl_port_unlock();
 
     ESP_LOGI(TAG, "SD card mounted successfully, found %d AVI files", avi_file_count);
 

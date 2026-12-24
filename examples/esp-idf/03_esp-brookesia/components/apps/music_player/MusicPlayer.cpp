@@ -6,14 +6,14 @@
 
 #include "esp_check.h"
 #include "sdkconfig.h"
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "esp_board_manager.h"
+#include "dev_fs_spiffs.h"
+#include <string>
+#include "music_player_port.h"
 
 #include "gui_music/lv_demo_music.h"
 #include "gui_music/lv_demo_music_main.h"
 #include "MusicPlayer.hpp"
-
-#define MUSIC_DIR   BSP_SPIFFS_MOUNT_POINT "/music"
 
 using namespace std;
 
@@ -64,13 +64,18 @@ bool MusicPlayer::close(void)
 
 bool MusicPlayer::init(void)
 {
-    if (bsp_extra_player_init() != ESP_OK) {
+    if (music_player_init() != ESP_OK) {
         ESP_LOGE(TAG, "Play init with SPIFFS failed");
         return false;
     }
 
-    if (bsp_extra_file_instance_init(MUSIC_DIR, &_file_iterator) != ESP_OK) {
-        ESP_LOGE(TAG, "bsp_extra_file_instance_init failed");
+    dev_fs_spiffs_config_t *storage = nullptr;
+    if (esp_board_manager_get_device_config("fs_spiffs", (void **)&storage) != ESP_OK) {
+        return false;
+    }
+    const std::string music_dir = std::string(storage->base_path) + "/music";
+    if (music_player_file_instance_init(music_dir.c_str(), &_file_iterator) != ESP_OK) {
+        ESP_LOGE(TAG, "music_player_file_instance_init failed");
         return false;
     }
 

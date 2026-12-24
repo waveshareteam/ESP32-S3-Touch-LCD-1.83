@@ -1,6 +1,7 @@
 ## IDF Component Manager Manifest File
 dependencies:
   idf: "6.1.1"
+  waveshare/waveshare_boards: "0.4.1"
   espressif/esp_lvgl_port:
     version: "^2"
   # Brookesia 0.5.0 provides the phone applications for LVGL 9.2.
