@@ -1,21 +1,29 @@
-# AXP2101 PMU Example
+# AXP2101 power management
 
-[简体中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This example initializes the AXP2101 power-management IC over I2C and prints regulator, battery, VBUS, charger, and system-voltage status.
+## What It Does
 
-The example uses a small local AXP2101 register driver in `main/port_axp2101.cpp` plus register definitions in `main/axp2101_registers.h`. It does not carry the full multi-chip XPowersLib copy.
+Reads power, charging and battery status from the AXP2101 over I²C.
 
-## Build
+## Hardware Required
+
+ESP32-S3-Touch-LCD-1.83 development board and an optional battery for battery readings.
+
+## How to Run
+
+In an ESP-IDF v6.1.1 shell, run the following in this directory.
 
 ```bash
-idf.py -C examples/esp-idf/01_AXP2101 set-target esp32s3 build
+python -m pip install esp-bmgr-assist==0.8.3
+idf.py bmgr -b esp32_s3_touch_lcd_1_83
+idf.py set-target esp32s3 build flash monitor
 ```
 
-Default pins:
+## Expected Result
 
-- PMU I2C SCL: GPIO 14
-- PMU I2C SDA: GPIO 15
-- PMU status handling: polled by the example task
+The monitor shows VBUS and charger status along with battery and system voltages.
 
-Adjust the I2C values from menuconfig under `AXP2101 PMU Configuration` if a board revision changes the wiring.
+## Troubleshooting
+
+The status task polls once per second. This example starts only the PMU bus from the board definition, with internal pull-ups and a seven-cycle glitch filter.

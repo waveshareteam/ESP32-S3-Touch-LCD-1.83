@@ -3,6 +3,8 @@
 cmake_minimum_required(VERSION 3.5)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+include(../common/board.cmake)
+list(APPEND EXTRA_COMPONENT_DIRS "../common/board_display")
 
 add_compile_options(-Wno-format -Wno-error=attributes -Wno-error=cpp)
 project(lvgl_demo_v9)

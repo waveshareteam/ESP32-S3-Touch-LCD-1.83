@@ -2,7 +2,6 @@
 
 #include <stdint.h>
 
-#define AXP2101_I2C_ADDRESS 0x34
 #define AXP2101_CHIP_ID 0x4A
 
 #define AXP2101_REG_STATUS1 0x00

@@ -3,10 +3,8 @@
 cmake_minimum_required(VERSION 3.5)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-
-set(EXTRA_COMPONENT_DIRS
-    ./components/bsp_extra
-    )
+include(../common/board.cmake)
+list(APPEND EXTRA_COMPONENT_DIRS "../common/board_display" "../common/board_audio")
 
 add_compile_options(-Wno-format -Wno-error=attributes -Wno-error=cpp)
 project(lvgl_demo_v9)

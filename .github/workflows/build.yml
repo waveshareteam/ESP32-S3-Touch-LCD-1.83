@@ -1,0 +1,47 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      examples:
+        description: all, an example directory name, or a repo-relative path
+        default: all
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: waveshareteam/esp32-repo-template
+          ref: v1
+          path: .ci-template
+      - name: Check factory firmware, phone apps and documentation
+        run: |
+          python3 .github/checks/check_immutable_artifacts.py
+          python3 -m unittest discover -s .github/checks
+          python3 .github/checks/audit_markdown.py . --all --config .ci-template/defaults/markdown-audit.json
+      - name: Review changed files
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            git diff --check "$BASE...$GITHUB_SHA"
+            git diff --name-status "$BASE...$GITHUB_SHA" -- firmware/ >> "$GITHUB_STEP_SUMMARY"
+          fi
+  build:
+    needs: checks
+    uses: waveshareteam/esp32-repo-template/.github/workflows/build.yml@v1
+    with:
+      examples: ${{ inputs.examples || 'all' }}
+    permissions:
+      contents: write
+    secrets: inherit

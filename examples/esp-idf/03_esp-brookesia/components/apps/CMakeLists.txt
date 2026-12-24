@@ -5,7 +5,7 @@ file(GLOB_RECURSE APPS_CPP_SRCS ${APPS_DIR}/*.cpp)
 idf_component_register(
     SRCS ${APPS_C_SRCS} ${APPS_CPP_SRCS}
     INCLUDE_DIRS ${APPS_DIR}
-    REQUIRES lvgl__lvgl esp_event esp_wifi nvs_flash bsp_extra esp_driver_jpeg esp_mm esp-brookesia esp32_s3_touch_lcd_1_83 espressif__esp_lcd_touch_cst816s)
+    REQUIRES lvgl__lvgl esp_event esp_wifi nvs_flash music_player_port esp_driver_jpeg esp_mm esp-brookesia esp_board_manager)
 
 target_compile_options(
     ${COMPONENT_LIB}

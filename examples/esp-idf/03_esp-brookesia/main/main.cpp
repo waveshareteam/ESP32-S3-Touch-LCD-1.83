@@ -13,22 +13,20 @@
 #include "esp_lvgl_port.h"
 #include "driver/uart.h"
 #include "driver/gpio.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
-#include "bsp/touch.h"
+#include "board_display.h"
+#include "esp_board_manager.h"
 #include "esp_brookesia.hpp"
-#include "bsp_board_extra.h"
+#include "board_audio.h"
 
-#include "app_examples/phone/simple_conf/src/phone_app_simple_conf.hpp"
-#include "app_examples/phone/complex_conf/src/phone_app_complex_conf.hpp"
-#include "app_examples/phone/squareline/src/phone_app_squareline.hpp"
+#include "private/esp_brookesia_utils.h"
 #include "apps.h"
 
 
 static const char *TAG = "main";
 
-static void my_rounder_cb(lv_disp_drv_t *disp_drv, lv_area_t *area)
+static void round_invalidated_area(lv_event_t *event)
 {
+    auto *area = static_cast<lv_area_t *>(lv_event_get_param(event));
     area->x1 = (area->x1 >> 1) << 1;
     area->y1 = (area->y1 >> 1) << 1;
     area->x2 = ((area->x2 >> 1) << 1) + 1;
@@ -44,27 +42,22 @@ extern "C" void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
-    ESP_ERROR_CHECK(bsp_spiffs_mount());
+    ESP_ERROR_CHECK(esp_board_manager_init_device_by_name("fs_spiffs"));
     ESP_LOGI(TAG, "SPIFFS mount successfully");
 
-    ESP_ERROR_CHECK(bsp_extra_codec_init());
+    ESP_ERROR_CHECK(board_audio_init());
 
-    lv_display_t *disp = bsp_display_start();
+    lv_display_t *disp = nullptr;
+    lv_indev_t *touch = nullptr;
+    ESP_ERROR_CHECK(board_display_start(nullptr, &disp, &touch));
+    lvgl_port_lock(0);
+    lv_display_add_event_cb(disp, round_invalidated_area, LV_EVENT_INVALIDATE_AREA, nullptr);
 
-    if (disp && disp->driver) {
-        disp->driver->rounder_cb = my_rounder_cb;
-    }
-    // if (disp != NULL)
-    // {
-    //     bsp_display_rotate(disp, LV_DISPLAY_ROTATION_180);
-    // }
-    bsp_display_backlight_on();
-    bsp_display_lock(0);
     ESP_Brookesia_Phone *phone = new ESP_Brookesia_Phone(disp);
     assert(phone != nullptr && "Failed to create phone");
 
     ESP_Brookesia_PhoneStylesheet_t *stylesheet = nullptr;
-    stylesheet = new ESP_Brookesia_PhoneStylesheet_t ESP_BROOKESIA_PHONE_DEFAULT_DARK_STYLESHEET();
+    stylesheet = new ESP_Brookesia_PhoneStylesheet_t(ESP_BROOKESIA_PHONE_DEFAULT_DARK_STYLESHEET());
     ESP_BROOKESIA_CHECK_NULL_EXIT(stylesheet, "Create stylesheet failed");
 
     if (stylesheet != nullptr)
@@ -75,22 +68,22 @@ extern "C" void app_main(void)
         delete stylesheet;
     }
 
-    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->setTouchDevice(bsp_display_get_input_dev()), "Set touch device failed");
-    phone->registerLvLockCallback((ESP_Brookesia_LvLockCallback_t)(bsp_display_lock), 0);
-    phone->registerLvUnlockCallback((ESP_Brookesia_LvUnlockCallback_t)(bsp_display_unlock));
+    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->setTouchDevice(touch), "Set touch device failed");
+    phone->registerLvLockCallback((ESP_Brookesia_GUI_LockCallback_t)(lvgl_port_lock), 0);
+    phone->registerLvUnlockCallback((ESP_Brookesia_GUI_UnlockCallback_t)(lvgl_port_unlock));
     ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->begin(), "Begin failed");
 
     Calculator *calculator = new Calculator();
     assert(calculator != nullptr && "Failed to create calculator");
-    assert((phone->installApp(calculator) >= 0) && "Failed to begin calculator");
+    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->installApp(calculator) >= 0, "Install calculator failed");
 
     MusicPlayer *music_player = new MusicPlayer();
     assert(music_player != nullptr && "Failed to create music_player");
-    assert((phone->installApp(music_player) >= 0) && "Failed to begin music_player");
+    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->installApp(music_player) >= 0, "Install music_player failed");
 
     Drawpanel *drawpanel = new Drawpanel();
     assert(drawpanel != nullptr && "Failed to create drawpanel");
-    assert((phone->installApp(drawpanel) >= 0) && "Failed to begin drawpanel");
+    ESP_BROOKESIA_CHECK_FALSE_EXIT(phone->installApp(drawpanel) >= 0, "Install drawpanel failed");
 
     PhoneAppSimpleConf *app_simple_conf = new PhoneAppSimpleConf();
     ESP_BROOKESIA_CHECK_NULL_EXIT(app_simple_conf, "Create app simple conf failed");
@@ -100,9 +93,9 @@ extern "C" void app_main(void)
     // ESP_BROOKESIA_CHECK_NULL_EXIT(app_complex_conf, "Create app complex conf failed");
     // ESP_BROOKESIA_CHECK_FALSE_EXIT((phone->installApp(app_complex_conf) >= 0), "Install app complex conf failed");
 
-    PhoneAppSquareline *app_squareline = new PhoneAppSquareline();
+    PhoneAppSquareline *app_squareline = PhoneAppSquareline::getInstance();
     ESP_BROOKESIA_CHECK_NULL_EXIT(app_squareline, "Create app squareline failed");
     ESP_BROOKESIA_CHECK_FALSE_EXIT((phone->installApp(app_squareline) >= 0), "Install app squareline failed");
 
-    bsp_display_unlock();
+    lvgl_port_unlock();
 }

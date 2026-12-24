@@ -12,6 +12,6 @@ ESP32-S3-Touch-LCD-1.83 的出厂固件。BIN 同时包含出厂演示和小智 
 
 ```bash
 python -m pip install esptool
-esptool.py --chip esp32s3 --port <PORT> erase_flash
-esptool.py --chip esp32s3 --port <PORT> write_flash 0x0 ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024.bin
+python -m esptool --chip esp32s3 --port <PORT> erase-flash
+python -m esptool --chip esp32s3 --port <PORT> write-flash 0x0 ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024.bin
 ```

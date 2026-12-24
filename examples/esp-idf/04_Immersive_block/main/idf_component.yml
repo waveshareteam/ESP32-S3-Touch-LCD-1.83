@@ -1,9 +1,9 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  idf: ">=5.5.0"
+  idf: "6.1.1"
+  waveshare/waveshare_boards: "0.4.1"
+  espressif/esp_lvgl_port: "^2"
   waveshare/qmi8658:
-    version: "^2.0.0"
-  waveshare/esp32_s3_touch_lcd_1_83:
     version: "^2.0.0"
   lvgl/lvgl:
     version: "^9.2.0"

@@ -6,19 +6,19 @@
 
 static const char *TAG = "AXP2101";
 
-extern int pmu_register_read(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint8_t len);
-extern int pmu_register_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint8_t len);
+extern int pmu_register_read(uint8_t regAddr, uint8_t *data, uint8_t len);
+extern int pmu_register_write_byte(uint8_t regAddr, uint8_t *data, uint8_t len);
 
 static uint8_t status_registers[3];
 
 static esp_err_t axp2101_read_reg(uint8_t reg, uint8_t *value)
 {
-    return pmu_register_read(AXP2101_I2C_ADDRESS, reg, value, 1) == 0 ? ESP_OK : ESP_FAIL;
+    return pmu_register_read(reg, value, 1) == 0 ? ESP_OK : ESP_FAIL;
 }
 
 static esp_err_t axp2101_write_reg(uint8_t reg, uint8_t value)
 {
-    return pmu_register_write_byte(AXP2101_I2C_ADDRESS, reg, &value, 1) == 0 ? ESP_OK : ESP_FAIL;
+    return pmu_register_write_byte(reg, &value, 1) == 0 ? ESP_OK : ESP_FAIL;
 }
 
 static esp_err_t axp2101_update_reg(uint8_t reg, uint8_t mask, uint8_t value)
@@ -256,7 +256,7 @@ static int axp2101_get_battery_percent(void)
     return axp2101_read_reg(AXP2101_REG_BAT_PERCENT_DATA, &value) == ESP_OK ? value : -1;
 }
 
-static esp_err_t axp2101_configure_outputs(void)
+static esp_err_t axp2101_configure_outputs(uint16_t dcdc1_mv, uint16_t aldo1_mv)
 {
     esp_err_t ret = ESP_OK;
 
@@ -268,10 +268,10 @@ static esp_err_t axp2101_configure_outputs(void)
     ret |= axp2101_set_bit(AXP2101_REG_LDO_ONOFF_CTRL1, 0, false);
 
     ret |= axp2101_set_linear_voltage(AXP2101_REG_DC_VOL0_CTRL, AXP2101_DCDC1_MIN_MV,
-                                      AXP2101_DCDC1_MAX_MV, AXP2101_DCDC1_STEP_MV, 3300);
+                                      AXP2101_DCDC1_MAX_MV, AXP2101_DCDC1_STEP_MV, dcdc1_mv);
     ret |= axp2101_set_bit(AXP2101_REG_DC_ONOFF_DVM_CTRL, 0, true);
     ret |= axp2101_set_linear_voltage(AXP2101_REG_LDO_VOL0_CTRL, AXP2101_LDO_MIN_MV,
-                                      3500, AXP2101_LDO_STEP_MV, 3300);
+                                      3500, AXP2101_LDO_STEP_MV, aldo1_mv);
     ret |= axp2101_set_bit(AXP2101_REG_LDO_ONOFF_CTRL0, 0, true);
 
     return ret;
@@ -315,7 +315,7 @@ static void axp2101_log_outputs(void)
     ESP_LOGI(TAG, "===========================================================================");
 }
 
-esp_err_t pmu_init()
+esp_err_t pmu_init(uint16_t dcdc1_mv, uint16_t aldo1_mv)
 {
     uint8_t chip_id = 0;
     esp_err_t ret = axp2101_read_reg(AXP2101_REG_IC_TYPE, &chip_id);
@@ -326,7 +326,7 @@ esp_err_t pmu_init()
     ESP_LOGI(TAG, "Init PMU SUCCESS!");
 
     ret |= axp2101_set_bit(AXP2101_REG_ADC_CHANNEL_CTRL, 1, false);
-    ret |= axp2101_configure_outputs();
+    ret |= axp2101_configure_outputs(dcdc1_mv, aldo1_mv);
     if (ret != ESP_OK) {
         return ret;
     }

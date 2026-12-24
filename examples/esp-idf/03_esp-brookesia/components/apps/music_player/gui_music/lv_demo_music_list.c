@@ -41,8 +41,8 @@ static lv_style_t style_btn_dis;
 static lv_style_t style_title;
 static lv_style_t style_artist;
 static lv_style_t style_time;
-LV_IMG_DECLARE(img_lv_demo_music_btn_list_play);
-LV_IMG_DECLARE(img_lv_demo_music_btn_list_pause);
+LV_IMAGE_DECLARE(img_lv_demo_music_btn_list_play);
+LV_IMAGE_DECLARE(img_lv_demo_music_btn_list_pause);
 
 /**********************
  *      MACROS
@@ -69,11 +69,11 @@ lv_obj_t * _lv_demo_music_list_create(lv_obj_t * parent)
     lv_style_set_radius(&style_scrollbar, LV_RADIUS_CIRCLE);
     lv_style_set_pad_right(&style_scrollbar, 4);
 
-    static const lv_coord_t grid_cols[] = {LV_GRID_CONTENT, LV_GRID_FR(1), LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
+    static const int32_t grid_cols[] = {LV_GRID_CONTENT, LV_GRID_FR(1), LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
 #if APP_DEMO_MUSIC_LARGE
-    static const lv_coord_t grid_rows[] = {35,  30, LV_GRID_TEMPLATE_LAST};
+    static const int32_t grid_rows[] = {35,  30, LV_GRID_TEMPLATE_LAST};
 #else
-    static const lv_coord_t grid_rows[] = {22,  17, LV_GRID_TEMPLATE_LAST};
+    static const int32_t grid_rows[] = {22,  17, LV_GRID_TEMPLATE_LAST};
 #endif
     lv_style_init(&style_btn);
     lv_style_set_bg_opa(&style_btn, LV_OPA_TRANSP);
@@ -96,7 +96,7 @@ lv_obj_t * _lv_demo_music_list_create(lv_obj_t * parent)
 
     lv_style_init(&style_btn_dis);
     lv_style_set_text_opa(&style_btn_dis, LV_OPA_40);
-    lv_style_set_img_opa(&style_btn_dis, LV_OPA_40);
+    lv_style_set_image_opa(&style_btn_dis, LV_OPA_40);
 
     lv_style_init(&style_title);
     lv_style_set_text_font(&style_title, font_medium);
@@ -151,12 +151,12 @@ void _lv_demo_music_list_btn_check(uint32_t track_id, bool state)
 
     if(state) {
         lv_obj_add_state(btn, LV_STATE_CHECKED);
-        lv_img_set_src(icon, &img_lv_demo_music_btn_list_pause);
+        lv_image_set_src(icon, &img_lv_demo_music_btn_list_pause);
         lv_obj_scroll_to_view(btn, LV_ANIM_ON);
     }
     else {
-        lv_obj_clear_state(btn, LV_STATE_CHECKED);
-        lv_img_set_src(icon, &img_lv_demo_music_btn_list_play);
+        lv_obj_remove_state(btn, LV_STATE_CHECKED);
+        lv_image_set_src(icon, &img_lv_demo_music_btn_list_play);
     }
 }
 
@@ -190,8 +190,8 @@ static lv_obj_t * add_list_btn(lv_obj_t * parent, uint32_t track_id)
         lv_obj_add_state(btn, LV_STATE_DISABLED);
     }
 
-    lv_obj_t * icon = lv_img_create(btn);
-    lv_img_set_src(icon, &img_lv_demo_music_btn_list_play);
+    lv_obj_t * icon = lv_image_create(btn);
+    lv_image_set_src(icon, &img_lv_demo_music_btn_list_play);
     lv_obj_set_grid_cell(icon, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 0, 2);
 
     lv_obj_t * title_label = lv_label_create(btn);
@@ -209,9 +209,9 @@ static lv_obj_t * add_list_btn(lv_obj_t * parent, uint32_t track_id)
     lv_obj_add_style(time_label, &style_time, 0);
     lv_obj_set_grid_cell(time_label, LV_GRID_ALIGN_END, 2, 1, LV_GRID_ALIGN_CENTER, 0, 2);
 
-    LV_IMG_DECLARE(img_lv_demo_music_list_border);
-    lv_obj_t * border = lv_img_create(btn);
-    lv_img_set_src(border, &img_lv_demo_music_list_border);
+    LV_IMAGE_DECLARE(img_lv_demo_music_list_border);
+    lv_obj_t * border = lv_image_create(btn);
+    lv_image_set_src(border, &img_lv_demo_music_list_border);
     lv_obj_set_width(border, lv_pct(120));
     lv_obj_align(border, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_add_flag(border, LV_OBJ_FLAG_IGNORE_LAYOUT);
@@ -223,7 +223,7 @@ static void btn_click_event_cb(lv_event_t * e)
 {
     lv_obj_t * btn = lv_event_get_target(e);
 
-    uint32_t idx = lv_obj_get_child_id(btn);
+    uint32_t idx = lv_obj_get_index(btn);
 
     _lv_demo_music_play(idx);
 }

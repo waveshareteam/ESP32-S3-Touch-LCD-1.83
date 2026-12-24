@@ -6,60 +6,51 @@
 #include "esp_log.h"
 #include "esp_err.h"
 #include "driver/i2c_master.h"
-#include "sdkconfig.h"
+#include "esp_check.h"
+#include "esp_board_manager.h"
+#include "esp_board_periph.h"
+#include "gen_board_device_custom.h"
 
 #define TAG "main"
 
-// PMU I2C config
-#define I2C_MASTER_NUM (i2c_port_num_t) CONFIG_I2C_MASTER_PORT_NUM
-#define I2C_MASTER_FREQ_HZ CONFIG_I2C_MASTER_FREQUENCY
-#define I2C_MASTER_SDA_IO (gpio_num_t) CONFIG_PMU_I2C_SDA
-#define I2C_MASTER_SCL_IO (gpio_num_t) CONFIG_PMU_I2C_SCL
 #define I2C_MASTER_TIMEOUT_MS 1000
 
-static i2c_master_bus_handle_t i2c_bus_handle = NULL;
-static i2c_master_dev_handle_t pmu_dev_handle = NULL;
+static i2c_master_dev_handle_t pmu_dev_handle;
 
-// Function declarations
-extern esp_err_t pmu_init();
+extern esp_err_t pmu_init(uint16_t dcdc1_mv, uint16_t aldo1_mv);
 extern void pmu_isr_handler();
 
-// I2C init with new API
-esp_err_t i2c_init() {
-    i2c_master_bus_config_t bus_config = {
-        .i2c_port = I2C_MASTER_NUM,
-        .sda_io_num = I2C_MASTER_SDA_IO,
-        .scl_io_num = I2C_MASTER_SCL_IO,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .intr_priority = 0,
-        .trans_queue_depth = 0,
-        .flags = {
-            .enable_internal_pullup = 1,
-            .allow_pd = 0
-        }
-    };
+static esp_err_t init_power_manager()
+{
+    ESP_RETURN_ON_ERROR(esp_board_manager_prepare(), TAG, "Prepare board");
+    dev_custom_axp2101_power_manager_config_t *pmu = nullptr;
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config("axp2101_power_manager", (void **)&pmu),
+                        TAG, "Get PMU settings");
 
-    i2c_new_master_bus(&bus_config, &i2c_bus_handle);
+    // Only the standalone PMU example used internal pull-ups and a 7-cycle filter.
+    i2c_master_bus_config_t *bus = nullptr;
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_periph_config(pmu->peripheral_name, (void **)&bus),
+                        TAG, "Get I2C settings");
+    auto config = *bus;
+    config.flags.enable_internal_pullup = true;
+    config.glitch_ignore_cnt = 7;
+    ESP_RETURN_ON_ERROR(esp_board_periph_override_config(pmu->peripheral_name, &config, sizeof(config)),
+                        TAG, "Set PMU bus options");
+    i2c_master_bus_handle_t handle = nullptr;
+    ESP_RETURN_ON_ERROR(esp_board_periph_ref_handle(pmu->peripheral_name, (void **)&handle),
+                        TAG, "Start PMU bus");
 
-    i2c_device_config_t dev_config = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = 0x34,
-        .scl_speed_hz = I2C_MASTER_FREQ_HZ,
-        .scl_wait_us = 0,
-        .flags = {
-            .disable_ack_check = 0
-        }
-    };
-
-    i2c_master_bus_add_device(i2c_bus_handle, &dev_config, &pmu_dev_handle);
-
-    return ESP_OK;
+    i2c_device_config_t dev = {};
+    dev.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dev.device_address = pmu->address;
+    dev.scl_speed_hz = pmu->frequency;
+    ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(handle, &dev, &pmu_dev_handle), TAG, "Add PMU");
+    ESP_LOGI(TAG, "I2C initialized successfully");
+    return pmu_init(pmu->dcdc1_mv, pmu->aldo1_mv);
 }
 
 // PMU read function using new API
-int pmu_register_read(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint8_t len) {
-    (void)devAddr;
+int pmu_register_read(uint8_t regAddr, uint8_t *data, uint8_t len) {
     esp_err_t ret = i2c_master_transmit_receive(pmu_dev_handle, &regAddr, 1, data, len, I2C_MASTER_TIMEOUT_MS);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "PMU READ FAILED!");
@@ -69,8 +60,7 @@ int pmu_register_read(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint8_t l
 }
 
 // PMU write function using new API
-int pmu_register_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint8_t len) {
-    (void)devAddr;
+int pmu_register_write_byte(uint8_t regAddr, uint8_t *data, uint8_t len) {
     uint8_t *buffer = (uint8_t *)malloc(len + 1);
     if (!buffer) return -1;
     buffer[0] = regAddr;
@@ -95,10 +85,7 @@ static void pmu_hander_task(void *args) {
 }
 
 extern "C" void app_main(void) {
-    ESP_ERROR_CHECK(i2c_init());
-    ESP_LOGI(TAG, "I2C initialized successfully");
-
-    ESP_ERROR_CHECK(pmu_init());
+    ESP_ERROR_CHECK(init_power_manager());
 
     xTaskCreate(pmu_hander_task, "App/pwr", 4 * 1024, NULL, 10, NULL);
 }
